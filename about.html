@@ -1,0 +1,90 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About - Cyrille Kamto Ngassa</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="sidebar">
+        <h2>Portfolio</h2>
+        <ul>
+            <li><a href="index.html"><i class="fas fa-home"></i> Home</a></li>
+            <li><a href="about.html"><i class="fas fa-user"></i> About</a></li>
+            <li><a href="report.html"><i class="fas fa-chart-line"></i> Sales Report</a></li>
+            <li><a href="powerbi.html"><i class="fas fa-chart-bar"></i> Power BI</a></li>
+            <li><a href="sql.html"><i class="fas fa-database"></i> SQL</a></li>
+            <li><a href="python.html"><i class="fas fa-code"></i> Python</a></li>
+        </ul>
+    </nav>
+    <div class="main-content">
+        <header>
+            <h1>About Me</h1>
+        </header>
+        <section id="about">
+            <h2>Professional Profile</h2>
+            <p>Data-driven professional with over 5 years of experience in data analysis, machine learning, and business intelligence, specializing in operations and sales analytics. Proficient in Python, SQL, and Power BI, with a proven track record of optimizing inventory, reducing costs, and enhancing decision-making through predictive modeling and data visualization. Recently completed a Bachelor's degree in Statistical Processing and Big Data at ESSEC Business School of Douala, with a focus on advanced statistical computing and predictive analytics. Adept at collaborating with cross-functional teams to deliver actionable insights and drive operational efficiency.</p>
+            <h3>Contact Information</h3>
+            <p><strong>Location:</strong> Bepanda, Douala, Littoral, Cameroon</p>
+            <p><strong>Phone:</strong> +237 693 155 963</p>
+            <p><strong>Email:</strong> ngassakamto5@gmail.com</p>
+            <p><strong>LinkedIn:</strong> <a href="https://linkedin.com/in/kamto-ngassa">linkedin.com/in/kamto-ngassa</a></p>
+            <h3>Education</h3>
+            <p><strong>Bachelor's Degree, Statistical Processing and Big Data</strong><br>ESSEC Business School of Douala, Douala, Cameroon<br>Completed: October 2024</p>
+            <p><strong>Brevet de Technicien Supérieur, Informatique Industrielle</strong><br>Institut Universitaire de Technologie, Cameroon<br>October 2015 - August 2017</p>
+            <h3>Skills</h3>
+            <ul>
+                <li><strong>Programming:</strong> Python (scikit-learn, Pandas, NumPy), SQL, SPSS</li>
+                <li><strong>Data Visualization:</strong> Power BI, Excel</li>
+                <li><strong>Machine Learning:</strong> Supervised Learning, Classification Models, Predictive Modeling</li>
+                <li><strong>Data Analysis:</strong> ETL Workflows, Statistical Analysis, Forecasting</li>
+                <li><strong>Tools:</strong> CRM Systems, Microsoft Office Suite</li>
+                <li><strong>Soft Skills:</strong> Collaboration, Problem-Solving, Communication, Analytical Thinking</li>
+            </ul>
+            <h3>Certifications</h3>
+            <p>Certified Data Analyst (In Progress), Expected 2025</p>
+        </section>
+    </div>
+</body>
+</html>

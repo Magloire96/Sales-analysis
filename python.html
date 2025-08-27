@@ -1,0 +1,234 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python - Cyrille Kamto Ngassa</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="sidebar">
+        <h2>Portfolio</h2>
+        <ul>
+            <li><a href="index.html"><i class="fas fa-home"></i> Home</a></li>
+            <li><a href="about.html"><i class="fas fa-user"></i> About</a></li>
+            <li><a href="report.html"><i class="fas fa-chart-line"></i> Sales Report</a></li>
+            <li><a href="powerbi.html"><i class="fas fa-chart-bar"></i> Power BI</a></li>
+            <li><a href="sql.html"><i class="fas fa-database"></i> SQL</a></li>
+            <li><a href="python.html"><i class="fas fa-code"></i> Python</a></li>
+        </ul>
+    </nav>
+    <div class="main-content">
+        <header>
+            <h1>Python Showcase</h1>
+        </header>
+        <section id="python">
+            <h2>Python Code</h2>
+            <p>Below are examples of Python scripts I’ve developed for data analysis, machine learning, and ETL workflows. These scripts highlight my proficiency in Python libraries like Pandas, NumPy, and scikit-learn for sales forecasting and predictive modeling.</p>
+            <h3>Sample Script: Cleaning module: remove spaces, check for similarities to target duplicates</h3>
+            <pre>
+import pandas as pd
+from sklearn.linear_model import LinearRegression
+
+from thefuzz import process, fuzz
+import unicodedata
+df=data
+# step 1
+def clean_name(name):  # to clean by normalising data and remove spaces and putting everything in low c
+    if pd.isna(name):
+        return ""
+    # Normalize Unicode (so "é" and "é" match)
+    name = unicodedata.normalize("NFKC", str(name))
+    # Remove leading/trailing spaces and multiple spaces
+    name = " ".join(name.split())
+    # Lowercase
+    name = name.lower()
+    return name
+
+# Apply cleaning
+df['Product_Name_clean'] = df['Product_Name'].apply(clean_name)
+
+#step 1*2 Compare unique counts to check if any change and act accordingly
+print("Unique before cleaning:", df['Product_Name'].nunique())
+print("Unique after cleaning :", df['Product_Name_clean'].nunique())
+
+#step 3 Detect exact duplicates after cleaning
+duplicates = df.groupby('Product_Name_clean')['Product_Name'].nunique()
+potential_formatting_issues = duplicates[duplicates > 1]
+print("\nPossible case/spacing variants:")
+print(potential_formatting_issues)
+
+#step 4 Fuzzy match to find similar names in order to avoid duplicates
+products = df['Product_Name_clean'].unique()
+similar_groups = {}
+
+for prod in products:
+    matches = process.extract(prod, products, scorer=fuzz.token_sort_ratio, limit=10)
+    # Only keep matches above threshold (but less than 100% to avoid exact matches)
+    close_matches = [m for m in matches if 85 < m[1] < 100]
+    if close_matches:
+        similar_groups[prod] = close_matches
+
+#step 5 Display fuzzy match results
+print("\nPossible typos / slight variations:")
+for base, matches in list(similar_groups.items())[:30]:  # limit output for display
+    print(f"\n'{base}' might be similar to:")
+    for m in matches:
+        print(f"  - {m[0]} (score {m[1]})")
+
+#step 6 Save results for manual review
+df_review = pd.DataFrame([
+    {"Base_Product": base, "Similar_Product": match[0], "Similarity_Score": match[1]}
+    for base, matches in similar_groups.items()
+    for match in matches
+])
+#df_review.to_csv("possible_duplicates.csv", index=False)
+#print("\nReview file saved as 'possible_duplicates.csv'")
+
+            </pre>
+            <div class="gallery-item">
+                <img src="fuzzy1.png" >
+                <img src="fuzzy 2.png" >
+                    
+                </div>
+            <h3>Sample Script: Feature engineering : Here we replace , with . and converting to approriate type</h3>
+            <pre>
+# 1. Replace comma with dot
+data['Sales'] = data['Sales'].str.replace(',', '.', regex=False)
+data['Discount'] = data['Discount'].str.replace(',', '.', regex=False)
+data['Profit'] = data['Profit'].str.replace(',', '.', regex=False)
+
+data['Sales'] = pd.to_numeric(data['Sales'], errors='coerce')
+data['Discount'] = pd.to_numeric(data['Discount'], errors='coerce')
+data['Profit'] = pd.to_numeric(data['Profit'], errors='coerce')
+data['Order_Date'] = pd.to_datetime(data['Order_Date'], errors='coerce', dayfirst=True) 
+data['Ship_Date'] = pd.to_datetime(data['Ship_Date'], errors='coerce', dayfirst=True)
+
+#Feature engineering: creating data from other data
+data['Cost'] = data['Sales'] *(1- data['Discount']) - (data['Profit'] /data['Quantity'])
+data['Total_sales'] = data['Sales']*data['Quantity'] - data['Discount']
+data['Discount_v'] = data['Discount']*data['Sales']
+#data.head()
+            </pre>
+        <h3>Sample Script: Price Elasticity Analysis</h3>
+            <pre>
+
+df = data
+# Define threshold to increase significance of elasticity
+r2_threshold = 0.6
+# Ensure Price and Quantity are numeric
+df['Sales'] = pd.to_numeric(df['Sales'], errors='coerce')
+df['Quantity'] = pd.to_numeric(df['Quantity'], errors='coerce')
+
+df['Price'] = df['Sales']
+# Drop rows with invalid Price or Quantity
+df = df.dropna(subset=['Price', 'Quantity'])
+# --- Keep only products with at least 2 unique prices & quantities ---
+valid_products = df.groupby('Product_ID').filter(
+    lambda g: g['Price'].nunique() > 7  and g['Quantity'].nunique() > 5
+)
+df = valid_products
+
+# Sort by Product_ID and Price
+df = df.sort_values(['Product_ID', 'Price']).reset_index(drop=True)
+
+# Shift columns within each product group to get consecutive pairs
+df['Price_next'] = df.groupby('Product_ID')['Price'].shift(-1)
+df['Quantity_next'] = df.groupby('Product_ID')['Quantity'].shift(-1)
+
+# Drop rows where next value is missing (last row of each product)
+df_pairs = df.dropna(subset=['Price_next', 'Quantity_next'])
+
+# Midpoint formula for elasticity
+df_pairs['Elasticity'] = (
+    (df_pairs['Quantity_next'] - df_pairs['Quantity']) / ((df_pairs['Quantity_next'] + df_pairs['Quantity']) / 2)
+) / (
+    (df_pairs['Price_next'] - df_pairs['Price']) / ((df_pairs['Price_next'] + df_pairs['Price']) / 2)
+)
+# Replace inf, -inf with NaN
+df_pairs['Elasticity'] = df_pairs['Elasticity'].replace([float('inf'), float('-inf')], pd.NA)
+
+# Drop rows where elasticity is NaN
+df_pairs = df_pairs.dropna(subset=['Elasticity'])
+
+# Compute overall elasticity per product
+overall_elasticity = df_pairs.groupby('Product_ID')['Elasticity'].mean().reset_index()
+overall_elasticity.rename(columns={'Elasticity': 'Overall_Elasticity'}, inplace=True)
+
+# Add Product_Name (take first occurrence per product)
+product_names = df.groupby('Product_ID')['Product_Name'].first().reset_index()
+order_counts = df.groupby('Product_ID').size().reset_index(name='Num_Orders')
+overall_elasticity = overall_elasticity.merge(product_names, on='Product_ID')
+overall_elasticity = overall_elasticity.merge(order_counts, on='Product_ID')
+print(overall_elasticity.columns)
+# Compute R² on the SAME df  used to compute elasticity (already filtered to valid products)
+r2_by_product = (
+    df.groupby('Product_ID', group_keys=False)
+      .apply(_r2_loglog_for_group)
+      .reset_index()
+)
+
+
+# Merge R² back into your final table.
+overall_elasticity = overall_elasticity.merge(r2_by_product, on='Product_ID', how='left')
+# Add interpretation column
+overall_elasticity["Interpretation"] = overall_elasticity.apply(interpret_elasticity, axis=1)
+# Filter products by r2 for products with most price significance
+overall_elasticity = overall_elasticity[overall_elasticity['R2_LogLog'] >= r2_threshold].reset_index(drop=True)
+
+# Sort from most inelastic downward (closest to 0 at the top, keep negative sign)
+overall_elasticity_sorted = overall_elasticity.iloc[overall_elasticity['Overall_Elasticity'].abs().sort_values().index].reset_index(drop=True)
+
+product_elasticity = overall_elasticity_sorted['Product_Name'].tolist() #could be use to find associations
+
+print("Overall Elasticity per Product (most inelastic downward):")
+print(overall_elasticity_sorted)
+#overall_elasticity_sorted.to_excel('Elasticity_impact_products1.xlsx', index=False)
+#overall_elasticity_sorted.shape
+print("Saved overall elasticity table to 'overall_elasticity_order.xlsx'.")
+            </pre>
+            <p><strong>Note:</strong> These are sample scripts. You can add more specific Python code snippets to this page by uploading them to your GitHub repository.</p>
+        </section>
+    </div>
+</body>
+</html>

@@ -1,0 +1,302 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL - Cyrille Kamto Ngassa</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="sidebar">
+        <h2>Portfolio</h2>
+        <ul>
+            <li><a href="index.html"><i class="fas fa-home"></i> Home</a></li>
+            <li><a href="about.html"><i class="fas fa-user"></i> About</a></li>
+            <li><a href="report.html"><i class="fas fa-chart-line"></i> Sales Report</a></li>
+            <li><a href="powerbi.html"><i class="fas fa-chart-bar"></i> Power BI</a></li>
+            <li><a href="sql.html"><i class="fas fa-database"></i> SQL</a></li>
+            <li><a href="python.html"><i class="fas fa-code"></i> Python</a></li>
+        </ul>
+    </nav>
+    <div class="main-content">
+        <header>
+            <h1>SQL Showcase</h1>
+        </header>
+        <section id="sql">
+            <h2>SQL Queries</h2>
+            <p>Below are examples of SQL queries I’ve developed to support ETL workflows, data consolidation, and analysis for sales and operational data. These queries demonstrate my ability to extract and transform data for reporting and decision-making.</p>
+            <h3> Observe Monthly sales and their percentage change form previous month</h3>
+            <pre>
+
+WITH ventes_ AS ( -- fisrt calculate revenue for each day. we conclude for 2017-02 a -22.7% loss to analyse
+SELECT Quantity,Sales,Order_Date,DATE_FORMAT(Order_Date,'%Y-%m') AS Month_, (Sales*Quantity) AS Vente 
+FROM retail_sales
+-- To get Monthly variations for every region
+/* WHERE Region='Central' -- Order_Date BETWEEN '2017-02-01' AND '2017-03-01' AND  
+   on 2017-02  West(-9.1) Central(-57.1)  East(-21.2)  South(31) */ 
+)
+SELECT Month_, ROUND(SUM(Vente), 2) AS Monthly_Revenue,
+ ROUND(((SUM(Vente)-LAG(SUM(Vente)) OVER(ORDER BY Month_))*100/
+LAG(SUM(Vente)) OVER(ORDER BY Month_) ),1) AS Percentage_change 
+FROM ventes_ 
+GROUP BY Month_ ;
+            </pre>
+            <div class="gallery-item">
+                    <img src="sql monthly_revenue.png" >
+                    
+                </div>
+            <h3>Sample Query: Total amount of money spent by each Customers</h3>
+            <pre>
+SELECT Customer_Name, ROUND(SUM(Total_sales), 2) AS Amount_spent,
+COUNT(Order_ID) AS Number_orders, SUM(Quantity) AS Quantity_orders
+FROM retail_sales
+WHERE Order_Date BETWEEN '2017-02-01' AND '2017-03-01'  AND Region='Central'  
+GROUP BY Customer_Name 
+ORDER BY Amount_spent DESC
+;
+            </pre>
+            <div class="gallery-item">
+                    <img src="amount of money spent by each Customers.png" >
+                    
+                </div>
+            <h3>Sample Query: Top 10 Best-selling products</h3>
+            <pre>
+SELECT Product_Name, SUM(Quantity) AS Quantity_orders, ROUND(SUM(Total_sales), 2) AS Amount_spent
+FROM retail_sales
+WHERE Order_Date BETWEEN '2017-02-01' AND '2017-03-01' -- AND Region='South' Region='Central'
+GROUP BY Product_Name 
+ORDER BY Quantity_orders DESC LIMIT 10
+;
+            </pre>
+            <div class="gallery-item">
+                    <img src="Top 10 Best-selling products.PNG" >
+                    
+                </div>
+                <h3>Sample Query: Not Returned percentage rate by sub-category</h3>
+            <pre>
+WITH Returned AS(
+SELECT Sub_Category, COUNT(Order_ID) AS Number_returns
+FROM retail_sales
+WHERE Returned = 'Yes' AND Order_Date BETWEEN '2017-02-01' AND '2017-03-01'  -- AND Region='Central'
+GROUP BY Sub_Category 
+),
+No_returns AS(
+SELECT Sub_Category, COUNT(Order_ID) AS No_returns
+FROM retail_sales
+WHERE Returned = 'Not' AND Order_Date BETWEEN '2017-02-01' AND '2017-03-01' -- AND Region='Central'
+GROUP BY Sub_Category 
+)
+SELECT R.Sub_Category, No_returns/(No_returns+Number_returns)*100 AS Not_Returned
+FROM Returned R
+JOIN No_returns NR ON R.Sub_Category = NR.Sub_Category
+ORDER BY Not_Returned DESC
+;
+            </pre>
+            <div class="gallery-item">
+                    <img src="Not Returned percentage rate by sub-category.PNG" >
+                    
+                </div>
+            <h3>Sample Query: Relationship between discount and profit</h3>
+            <pre>
+SELECT Sub_Category,Product_ID,Product_Name, SUM(Quantity) AS Quantity_orders, ROUND(AVG(Discount), 2) AS Average_Discount,
+ROUND(AVG(Profit), 2) AS Average_Profit
+FROM retail_sales
+WHERE  Order_Date BETWEEN '2017-02-01' AND '2017-03-01'AND Region='Central'
+GROUP BY Product_ID,Product_Name ,Sub_Category
+ORDER BY Average_Discount DESC -- LIMIT 10
+;
+            </pre>
+            <div class="gallery-item">
+                    <img src="Relationship between discount and profit.PNG" >
+                    
+                </div>  
+             <h3>Sample Query: New vs Returning customers (this is re-occuring buyers during the month)</h3>
+            <pre>
+SELECT Sub_Category,Product_ID,Product_Name, SUM(Quantity) AS Quantity_orders, ROUND(AVG(Discount), 2) AS Average_Discount,
+ROUND(AVG(Profit), 2) AS Average_Profit
+FROM retail_sales
+WHERE  Order_Date BETWEEN '2017-02-01' AND '2017-03-01'AND Region='Central'
+GROUP BY Product_ID,Product_Name ,Sub_Category
+ORDER BY Average_Discount DESC -- LIMIT 10
+;
+            </pre>
+            <div class="gallery-item">
+                    <img src="Monthly New vs Returning customers.PNG" >
+                    
+                </div> 
+             <h3>Sample Query: Customer Segmentation by RFM approach</h3>
+            <pre>
+SET @reference_date = (SELECT MAX(Order_Date) FROM retail_sales WHERE Order_Date BETWEEN '2017-02-01' AND '2017-03-01');
+-- You can rank customers using quintiles (or percentiles) to assign R, F, M scores from 1 (low) to 5 (high).
+WITH RFM AS (
+    SELECT 
+        Customer_ID,DATE_FORMAT(Order_Date,'%Y-%m') AS Purchase_Month,
+        DATEDIFF(@reference_date, MAX(Order_Date)) AS Recency,
+        COUNT(*) AS Frequency,
+        ROUND(SUM(Total_sales),2) AS Monetary
+    FROM retail_sales
+    WHERE  Order_Date BETWEEN '2017-02-01' AND '2017-03-01'
+    -- WHERE Customer_ID ='CM-11815'
+    GROUP BY Purchase_Month, Customer_ID
+   
+),
+RFM_Scored AS (
+    SELECT 
+        Customer_ID, Recency, Frequency, Monetary, Purchase_Month,
+        NTILE(5) OVER (PARTITION BY Purchase_Month ORDER BY Recency DESC) AS R_Score,  -- Lower recency = better (score 5)
+        NTILE(5) OVER (PARTITION BY Purchase_Month ORDER BY Frequency ASC) AS F_Score, -- More frequent = better
+        NTILE(5) OVER (PARTITION BY Purchase_Month ORDER BY Monetary ASC) AS M_Score   -- Higher spending = better
+
+    FROM RFM
+    
+),
+Segmented AS (
+    SELECT *,
+        CONCAT(R_Score, F_Score, M_Score) AS RFM_Code,
+
+        -- Simplified segmentation based on R and F
+        CASE 
+            WHEN R_Score >= 4 AND F_Score >= 4 THEN 'Champion'
+            WHEN R_Score >= 3 AND F_Score >= 3 THEN 'Loyal Customer'
+            WHEN R_Score >= 4 AND F_Score <= 2 THEN 'Recent Customer'
+            WHEN R_Score = 3 AND F_Score <= 2 THEN 'Potential Loyalist'
+            WHEN R_Score = 2 THEN 'At Risk'
+            WHEN R_Score = 1 AND F_Score >= 3 THEN 'Can’t Lose Them'
+            WHEN R_Score = 1 AND F_Score <= 2 THEN 'Hibernating'
+            ELSE 'Other'
+        END AS RFM_Segment_Label
+
+    FROM RFM_Scored
+)
+SELECT 
+    Customer_ID,
+    Purchase_Month,
+    Recency,
+    Frequency,
+    Monetary,
+    R_Score,
+    F_Score,
+    M_Score,
+    RFM_Code,
+    RFM_Segment_Label
+FROM Segmented
+ORDER BY Purchase_Month, Customer_ID;
+
+SELECT *,
+       CONCAT(R_Score, F_Score, M_Score) AS RFM_Segment
+FROM RFM_Scored -- RFM_Scored
+ORDER BY Purchase_Month ,RFM_Segment;
+;
+            </pre>
+            <div class="gallery-item">
+                    <img src="Customer Segmentation by RFM approach.PNG" >
+                    
+                </div>   
+            <h3>Sample Query: Sales contribution </h3>
+            <pre>
+WITH monthly_perf AS (
+    SELECT
+        Product_ID,
+        DATE_FORMAT(Order_Date, '%Y-%m') AS YearMonth,
+        SUM(Total_sales) AS Sales,
+        SUM(Profit) AS Profit,
+        AVG(Sales) AS Avg_Price,
+        AVG(Cost) AS Avg_Cost
+    FROM retail_sales
+    GROUP BY Product_ID, DATE_FORMAT(Order_Date, '%Y-%m')
+), pivot_perf AS ( -- pivot to calculate each parameter for each month
+    SELECT
+        Product_ID,
+        MAX(CASE WHEN YearMonth = '2017-01' THEN Sales END) AS Sales_2017_01,
+        MAX(CASE WHEN YearMonth = '2017-01' THEN Profit END) AS Profit_2017_01,
+        MAX(CASE WHEN YearMonth = '2017-01' THEN Avg_Price END) AS Avg_Price_2017_01,
+        MAX(CASE WHEN YearMonth = '2017-01' THEN Avg_Cost END) AS Avg_Cost_2017_01,
+        MAX(CASE WHEN YearMonth = '2017-02' THEN Sales END) AS Sales_2017_02,
+        MAX(CASE WHEN YearMonth = '2017-02' THEN Profit END) AS Profit_2017_02,
+        MAX(CASE WHEN YearMonth = '2017-02' THEN Avg_Price END) AS Avg_Price_2017_02,
+        MAX(CASE WHEN YearMonth = '2017-02' THEN Avg_Cost END) AS Avg_Cost_2017_02
+    FROM monthly_perf
+    GROUP BY Product_ID
+), good_perf_jan AS ( -- only get products in january that generated profit
+    SELECT *
+    FROM pivot_perf
+    WHERE Sales_2017_01 > 0
+      AND Profit_2017_01 > 0
+), totals AS (  -- get total for those products
+    SELECT
+        SUM(Sales_2017_01) AS Total_Sales_Jan,
+        SUM(Profit_2017_01) AS Total_Profit_Jan,
+        SUM(Sales_2017_02) AS Total_Sales_Feb,
+        SUM(Profit_2017_02) AS Total_Profit_Feb
+    FROM good_perf_jan
+)
+SELECT  -- final computation
+    g.Product_ID,
+    p.Product_Name,
+    g.Sales_2017_01,
+    ROUND((g.Sales_2017_01 / t.Total_Sales_Jan) * 100,2) AS SalesShare_Jan_Pct,
+    ROUND((g.Sales_2017_02 / t.Total_Sales_Feb) * 100,2) AS SalesShare_Feb_Pct,
+    g.Profit_2017_01,
+    g.Sales_2017_02,
+    g.Profit_2017_02,
+    (g.Profit_2017_01 / t.Total_Profit_Jan) * 100 AS ProfitShare_Jan_Pct,
+    (g.Profit_2017_02 / t.Total_Profit_Feb) * 100 AS ProfitShare_Feb_Pct,
+    (g.Avg_Price_2017_02 - g.Avg_Price_2017_01) AS Price_Change,
+    ((g.Avg_Price_2017_02 - g.Avg_Price_2017_01) / g.Avg_Price_2017_01) * 100 AS Price_Change_Pct,
+    (g.Avg_Cost_2017_02 - g.Avg_Cost_2017_01) AS Cost_Change,
+    ((g.Avg_Cost_2017_02 - g.Avg_Cost_2017_01) / g.Avg_Cost_2017_01) * 100 AS Cost_Change_Pct
+FROM good_perf_jan g
+JOIN totals t ON 1=1
+JOIN (SELECT DISTINCT Product_ID, Product_Name FROM retail_sales) p
+    ON g.Product_ID = p.Product_ID
+ORDER BY g.Sales_2017_01 DESC ;
+            </pre>
+            <div class="gallery-item">
+                    <img src="Sales contribution.PNG" >
+                    
+                </div>   
+            <p><strong>Note:</strong> These are sample queries. You can add more specific SQL code snippets to this page by uploading them to your GitHub repository.</p>
+        </section>
+    </div>
+</body>
+</html>

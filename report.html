@@ -1,0 +1,286 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unveiling a 22% Sales Slump: Strategies to Recover and Thrive</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="sidebar">
+        <h2>Portfolio</h2>
+        <ul>
+            <li><a href="index.html"><i class="fas fa-home"></i> Home</a></li>
+            <li><a href="about.html"><i class="fas fa-user"></i> About</a></li>
+            <li><a href="report.html"><i class="fas fa-chart-line"></i> Sales Report</a></li>
+            <li><a href="powerbi.html"><i class="fas fa-chart-bar"></i> Power BI</a></li>
+            <li><a href="sql.html"><i class="fas fa-database"></i> SQL</a></li>
+            <li><a href="python.html"><i class="fas fa-code"></i> Python</a></li>
+        </ul>
+        <h3>Report Sections</h3>
+        <ul class="report-nav">
+            <li><a href="#executive-summary"><i class="fas fa-star"></i> Executive Summary</a></li>
+            <li><a href="#regional-category"><i class="fas fa-map"></i> Regional & Category</a></li>
+            <li><a href="#product-performance"><i class="fas fa-box"></i> Product Performance</a></li>
+            <li><a href="#customer-insights"><i class="fas fa-users"></i> Customer Insights</a></li>
+            <li><a href="#best-products"><i class="fas fa-trophy"></i> Best Products</a></li>
+            <li><a href="#top-performing"><i class="fas fa-check-circle"></i> Top Performing</a></li>
+            <li><a href="#price-elasticity"><i class="fas fa-dollar-sign"></i> Price Elasticity</a></li>
+            <li><a href="#cross-selling"><i class="fas fa-shopping-cart"></i> Cross-Selling</a></li>
+            <li><a href="#profitability"><i class="fas fa-chart-pie"></i> Profitability</a></li>
+            <li><a href="#regional-dynamics"><i class="fas fa-globe"></i> Regional Dynamics</a></li>
+            <li><a href="#price-cost"><i class="fas fa-cogs"></i> Price & Cost Optimization</a></li>
+            <li><a href="#business-recommendations"><i class="fas fa-lightbulb"></i> Business Recommendations</a></li>
+        </ul>
+    </nav>
+    <div class="main-content">
+        <header>
+            <h1>Unveiling a 22% Sales Slump: Strategies to Recover and Thrive</h1>
+            <p>Business Case: Why did sales drop by 22% in February 2017, and how can we strategically recover to boost profitability and growth?</p>
+        </header>
+        <section id="executive-summary" class="report-section">
+            <h2><span class="section-number">1.</span> Executive Summary</h2>
+            <p>February 2017 saw a 22% decline in total sales compared to January.</p>
+            <p>Declines were concentrated in Central (-57%), East (-21%), and West (-9%), while the South grew (+31%).</p>
+            <p>Category-level analysis reveals Furniture and Technology underperformance, but Office Supplies in the South surged (+356%).</p>
+            <p>Customer metrics show stable monthly active users (+3.5% MoM) but a higher discount rate (0.17 vs 0.14) — signaling margin pressure.</p>
+        </section>
+        <section id="regional-category" class="report-section">
+            <h2><span class="section-number">2.</span> Regional & Category Performance</h2>
+            <p><strong>Central:</strong> Severe drop (-57%), mainly from Office Supplies (-87%) and Furniture (-52%).</p>
+            <p><strong>East:</strong> Declines in Technology (-33%) and Office Supplies (-47%) despite Furniture growth (+89%).</p>
+            <p><strong>West:</strong> Losses in Furniture (-30%) and Technology (-35%), partly offset by Office Supplies (+88%).</p>
+            <p><strong>South:</strong> Strong positive growth across categories, esp. Office Supplies (+356%).</p>
+            <p><strong>Insight:</strong> The business is over-reliant on volatile categories and regions, with significant underperformance in Central dragging overall sales down.</p>
+        </section>
+        <section id="product-performance" class="report-section">
+            <h2><span class="section-number">3.</span> Product Performance</h2>
+            <p>Top 10 Central products show mixed profitability:</p>
+            <ul>
+                <li>High spend but poor margins (e.g., Logitech diNovo Edge Keyboard, Office Star Chairs).</li>
+                <li>Some low-value, high-volume items (Staples, Binders, Frames) showing consistent sales.</li>
+            </ul>
+            <p>Sub-category analysis reveals Tables (-185 profit), Bookcases (-364 profit), and Phones with losses under discounting pressures.</p>
+            <p><strong>Insight:</strong> Unprofitable discounting is eroding margins in key sub-categories.</p>
+        </section>
+        <section id="customer-insights" class="report-section">
+            <h2><span class="section-number">4.</span> Customer Insights</h2>
+            <p>Customer growth in Feb (+3.5%) after a weak Jan, but sales fell → engagement ≠ revenue growth.</p>
+            <p>Consumer segment (22% orders, 22% sales) dominates.</p>
+            <p>RFM segmentation highlights:</p>
+            <ul>
+                <li>Strong base of Champions & Loyal Customers.</li>
+                <li>Worrying cluster of At Risk & Hibernating customers, esp. in Central.</li>
+            </ul>
+            <p><strong>Insight:</strong> Retention efforts should target At Risk and Can’t Lose Them groups to stabilize revenue.</p>
+        </section>
+        <section id="best-products" class="report-section">
+            <h2><span class="section-number">5.</span> Best Products Month-to-Month</h2>
+            <p>January’s top products (e.g., Honeywell HEPA Cleaner, Hon Round Tables, Samsung Phones) saw sharp declines in Feb.</p>
+            <p>Price/discount shifts appear correlated with profit compression.</p>
+            <p><strong>Insight:</strong> The drop in flagship SKUs was a major factor in Feb’s sales decline.</p>
+        </section>
+        <section id="top-performing" class="report-section">
+            <h2><span class="section-number">6.</span> Top Performing & At-Risk Products</h2>
+            <p>Strong performers like Belkin Surge Protectors, Xerox 1887, Advantus Push Pins, and Balt Wooden Tables generate consistent revenue.</p>
+            <p>Low-margin / loss-making products such as Wirebound Message Books (-46% profit drop), Tennsco Lockers (negative margins), and Wilson Jones Binders (losses despite sales) highlight discount overuse and margin erosion.</p>
+            <p>Volatile high-value SKUs (e.g., Logitech Wireless Mouse MX, Newell 312) show large swings in elasticity and profitability — they are price sensitive and risky if mispriced.</p>
+            <p><strong>Recommendation:</strong></p>
+            <ul>
+                <li>Keep Belkin surge protectors and Xerox paper SKUs as stable “cash cows.”</li>
+                <li>Gradually reduce discount depth for loss-making sub-categories (Tables, Bookcases, Phones).</li>
+                <li>Bundle low-margin binders/books with high-margin office accessories to improve net profitability.</li>
+            </ul>
+        </section>
+        <section id="price-elasticity" class="report-section">
+            <h2><span class="section-number">7.</span> Price Elasticity Strategy</h2>
+            <p>Elasticity tells us how demand reacts to price changes. Let’s translate into financial scenarios:</p>
+            <p><strong>Inelastic SKUs (E < 0.3):</strong></p>
+            <ul>
+                <li>Belkin Power Center (0.006), GBC Paper (0.06), Xerox 1887 (0.13).</li>
+                <li>These can bear 5–10% price increases without hurting demand.</li>
+                <li>Example: Increasing Belkin by 7% could add +2–3% margin overall in Office Supplies.</li>
+            </ul>
+            <p><strong>Moderately Elastic SKUs (0.3–0.9):</strong></p>
+            <ul>
+                <li>Filing Accessories (0.33–0.73), Chairs (0.76), Binding Systems (0.92).</li>
+                <li>Discounts of 5–15% drive demand, but profit impact depends on timing (best during seasonal campaigns).</li>
+            </ul>
+            <p><strong>Highly Elastic SKUs (E > 1):</strong></p>
+            <ul>
+                <li>Xerox 1893 (1.14), Conference Tables (1.12–1.95), Chairs (up to 11.6!!!).</li>
+                <li>These products swing demand massively with price changes.</li>
+                <li>Example: A 10% discount on conference tables could increase demand 15–20%, but margins collapse unless paired with upsell (delivery, installation, accessories).</li>
+            </ul>
+            <p><strong>Recommendation:</strong></p>
+            <ul>
+                <li>Build a price elasticity playbook:</li>
+                <li>Raise prices by 5–8% on inelastic SKUs.</li>
+                <li>Promote moderately elastic SKUs quarterly (not monthly) to avoid training customers to wait for discounts.</li>
+                <li>Control highly elastic SKUs by offering bundled promotions instead of deep discounting.</li>
+            </ul>
+        </section>
+        <section id="cross-selling" class="report-section">
+            <h2><span class="section-number">8.</span> Cross-Selling & Association Rule Mining</h2>
+            <p>Market basket analysis shows common product combinations:</p>
+            <p>The East region analysis revealed clear product affinities:</p>
+            <ul>
+                <li>Accessories + Chairs → Paper</li>
+                <li>Phones + Storage → Binders</li>
+                <li>Storage → Labels</li>
+            </ul>
+            <p>These patterns indicate that customers behave in "purchase clusters."</p>
+            <p><strong>Recommendation:</strong></p>
+            <ul>
+                <li>Design bundled SKUs in ERP/e-commerce:</li>
+                <li>“Office Starter Pack”: Chair + Accessories + Paper (profit uplift 10–15%).</li>
+                <li>“Work-from-Home Pack”: Phone + Storage + Binders (new growth opportunity).</li>
+                <li>Cross-sell email campaigns: If a customer buys a Chair, automatically suggest Paper (based on 50% confidence rule).</li>
+                <li>Build region-specific recommendation engines (East = accessories-driven, South = phones-driven, Central = recovery focus).</li>
+            </ul>
+        </section>
+        <section id="profitability" class="report-section">
+            <h2><span class="section-number">9.</span> Profitability & Discount Management</h2>
+            <p>Some products (e.g., Logitech M325 Mouse, Elasticity 1.22) are highly price-sensitive and respond well to discounts.</p>
+            <p>Others (e.g., Binders, Lockers, Tables) are losing money under current discounting schemes.</p>
+            <p><strong>Recommendation:</strong></p>
+            <ul>
+                <li>Implement a data-driven discount policy:</li>
+                <li>Inelastic items → reduce discounts.</li>
+                <li>Elastic items → keep discounts but limit duration to avoid long-term margin loss.</li>
+                <li>Introduce profitability guardrails (e.g., no discounting on items already <10% margin).</li>
+            </ul>
+        </section>
+        <section id="regional-dynamics" class="report-section">
+            <h2><span class="section-number">10.</span> Regional Sales Dynamics</h2>
+            <p><strong>South region:</strong> Fastest growth, led by Tech and Phones. Opportunity to double down on inventory & campaigns here.</p>
+            <p><strong>Central region:</strong> Weak margins due to deep discounting on Furniture. Needs margin recovery strategy (cut discounts, bundle sales).</p>
+            <p><strong>East region:</strong> Best for cross-sell bundles due to strong associations.</p>
+            <p><strong>West region:</strong> Stable but flat — maintain as a defensive stronghold.</p>
+            <p><strong>Recommendation:</strong></p>
+            <ul>
+                <li>Central Region: Test margin guardrails (min. profit threshold for discounting).</li>
+                <li>South Region: Expand logistics & stock allocation (phones + accessories).</li>
+                <li>East Region: Pilot bundled SKUs and personalized offers.</li>
+                <li>West Region: Focus on customer retention & loyalty programs.</li>
+            </ul>
+        </section>
+        <section id="price-cost" class="report-section">
+            <h2><span class="section-number">11.</span> Price, Cost Optimization Algorithm</h2>
+            <p>Here we build a model that seeks the best optimization parameters to ensure maximum profitability</p>
+            <p><strong>1. No Discounts Policy</strong></p>
+            <ul>
+                <li>Maintain zero discounts for these SKUs — they do not improve sales or profit.</li>
+                <li>Instead, invest in value-based marketing (highlighting quality, reliability).</li>
+            </ul>
+            <p><strong>2. Fine-Tune Price Bands</strong></p>
+            <ul>
+                <li>Use tiered pricing tests:</li>
+                <li>Test prices between 84–88 to capture psychological thresholds.</li>
+                <li>Potentially leverage rounded vs. charm pricing (e.g., 84.99 vs. 87.50).</li>
+            </ul>
+            <p><strong>3. Cost Optimization</strong></p>
+            <ul>
+                <li>With margins so thin, supplier renegotiations or operational efficiency gains could lift profits.</li>
+                <li>Example: Reducing costs from 81 → 78 would increase profit margin by ~15%.</li>
+            </ul>
+            <p><strong>4. Product Bundling & Cross-Selling</strong></p>
+            <ul>
+                <li>Since demand is inelastic, growth must come from basket expansion.</li>
+                <li>Bundle these products with high-margin items (e.g., accessories, services).</li>
+            </ul>
+            <p><strong>5. Segmented Pricing Strategy</strong></p>
+            <ul>
+                <li>Instead of blanket pricing, apply customer-segment-specific prices:</li>
+                <li>Corporate buyers: lean toward 87.50.</li>
+                <li>Retail / price-sensitive buyers: target 84.97.</li>
+                <li>Leverages willingness-to-pay differences.</li>
+            </ul>
+            <p><strong>6. AI-Driven Price Monitoring</strong></p>
+            <ul>
+                <li>Automate monthly re-optimization to capture market volatility (raw material cost, competitor pricing).</li>
+            </ul>
+        </section>
+        <section id="business-recommendations" class="report-section">
+            <h2><span class="section-number">12.</span> Business Recommendations</h2>
+            <p><strong>Short-Term (Q2–Q3 2017)</strong></p>
+            <ul>
+                <li>Optimize pricing: Raise prices on inelastic products; reduce discounts on loss-makers.</li>
+                <li>Bundle strategy: Launch regional bundles (East: Chairs + Paper, Central: Phones + Binders).</li>
+                <li>Inventory focus: Shift stock toward South (growth region) and away from overstocked Central.</li>
+            </ul>
+            <p><strong>Medium-Term (2017)</strong></p>
+            <ul>
+                <li>Category pruning: Review underperforming Furniture SKUs (Tables, Bookcases).</li>
+                <li>Elasticity-driven promotions: Schedule discounts only for products with elasticity > 1 (high demand response).</li>
+                <li>CRM campaigns: Target “At Risk” customers with bundles from product associations.</li>
+            </ul>
+            <p><strong>Long-Term (2017+)</strong></p>
+            <ul>
+                <li>Personalized recommendations engine for cross-sell/upsell based on association rules.</li>
+                <li>Dynamic pricing system leveraging elasticity insights to auto-adjust discount rates.</li>
+                <li>Regional differentiation strategy (e.g., South = growth hub, Central = recovery focus).</li>
+            </ul>
+        </section>
+    </div>
+    <script>
+        document.querySelectorAll('.sidebar a').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const href = this.getAttribute('href');
+                if (href.includes('#')) {
+                    const target = document.querySelector(href);
+                    if (target) {
+                        window.scrollTo({
+                            top: target.offsetTop - 100,
+                            behavior: 'smooth'
+                        });
+                    }
+                } else {
+                    window.location.href = href;
+                }
+            });
+        });
+    </script>
+</body>
+</html>
